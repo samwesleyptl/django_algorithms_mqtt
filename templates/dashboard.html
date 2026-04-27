@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Energy Efficiency Dashboard{% endblock %}
+
+{% block content %}
+<!-- ─── Stats Cards ─────────────────────────────────────────────────── -->
+<div class="stats-grid">
+    <div class="stat-card stat-card--primary" id="stat-devices">
+        <div class="stat-icon">🌡️</div>
+        <div class="stat-body">
+            <div class="stat-value">{{ online_devices }}<span class="stat-divider">/</span>{{ total_devices }}</div>
+            <div class="stat-label">Devices Online</div>
+        </div>
+        <div class="stat-trend stat-trend--up">
+            <span class="trend-arrow">↑</span>
+            <span>{{ online_devices }} active</span>
+        </div>
+    </div>
+
+    <div class="stat-card stat-card--accent" id="stat-algorithms">
+        <div class="stat-icon">🧠</div>
+        <div class="stat-body">
+            <div class="stat-value">{{ total_algorithms }}</div>
+            <div class="stat-label">Algorithm Versions</div>
+        </div>
+        <div class="stat-trend">
+            <span>{{ active_algorithms }} active</span>
+        </div>
+    </div>
+
+    <div class="stat-card stat-card--success" id="stat-cop">
+        <div class="stat-icon">⚡</div>
+        <div class="stat-body">
+            <div class="stat-value">{{ avg_cop|floatformat:2 }}</div>
+            <div class="stat-label">Average COP</div>
+        </div>
+        <div class="stat-trend stat-trend--up">
+            <span class="trend-arrow">↑</span>
+            <span>Performance</span>
+        </div>
+    </div>
+
+    <div class="stat-card stat-card--info" id="stat-readings">
+        <div class="stat-icon">📡</div>
+        <div class="stat-body">
+            <div class="stat-value">{{ readings_24h|default:"0" }}</div>
+            <div class="stat-label">Readings (24h)</div>
+        </div>
+        <div class="stat-trend">
+            <span>{{ total_evaluations }} evaluations</span>
+        </div>
+    </div>
+</div>
+
+<!-- ─── Main Grid ───────────────────────────────────────────────────── -->
+<div class="dashboard-grid">
+    <!-- Recent Evaluations -->
+    <div class="card card--wide" id="recent-evaluations-card">
+        <div class="card-header">
+            <h2 class="card-title">Recent Evaluations</h2>
+            <a href="{% url 'evaluation-list' %}" class="card-action">View All →</a>
+        </div>
+        <div class="card-body">
+            {% if recent_evaluations %}
+            <div class="table-responsive">
+                <table class="data-table" id="recent-evaluations-table">
+                    <thead>
+                        <tr>
+                            <th>Algorithm</th>
+                            <th>Device</th>
+                            <th>COP</th>
+                            <th>EER</th>
+                            <th>Energy (kWh)</th>
+                            <th>Grade</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for eval in recent_evaluations %}
+                        <tr>
+                            <td class="cell-name">{{ eval.algorithm.name }} v{{ eval.algorithm.version }}</td>
+                            <td>{{ eval.device.name }}</td>
+                            <td class="cell-metric">{{ eval.cop }}</td>
+                            <td class="cell-metric">{{ eval.eer }}</td>
+                            <td class="cell-metric">{{ eval.total_energy_kwh }}</td>
+                            <td>
+                                <span class="grade-badge grade-badge--{{ eval.efficiency_grade|lower }}">
+                                    {{ eval.efficiency_grade }}
+                                </span>
+                            </td>
+                            <td class="cell-date">{{ eval.created_at|date:"M d, Y" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📊</div>
+                <p>No evaluations yet. <a href="{% url 'calculator' %}">Run your first evaluation →</a></p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Device Status -->
+    <div class="card" id="device-status-card">
+        <div class="card-header">
+            <h2 class="card-title">Device Status</h2>
+            <a href="{% url 'device-list' %}" class="card-action">Manage →</a>
+        </div>
+        <div class="card-body">
+            {% if devices %}
+            <ul class="device-status-list">
+                {% for device in devices %}
+                <li class="device-status-item">
+                    <a href="{% url 'device-detail' device.pk %}">
+                        <span class="device-dot {% if device.is_online %}device-dot--online{% else %}device-dot--offline{% endif %}"></span>
+                        <span class="device-name">{{ device.name }}</span>
+                        <span class="device-type">{{ device.get_device_type_display }}</span>
+                        {% if device.algorithm %}
+                        <span class="device-algorithm">{{ device.algorithm.name }}</span>
+                        {% endif %}
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">🌡️</div>
+                <p>No devices registered yet.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

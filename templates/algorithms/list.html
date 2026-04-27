@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Algorithms{% endblock %}
+{% block page_title %}AC Algorithm Versions{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+    <p class="page-subtitle">Manage control algorithm versions for energy-efficient HVAC automation.</p>
+</div>
+
+<div class="card-grid">
+    {% for alg in algorithms %}
+    <div class="card algorithm-card {% if alg.is_active %}algorithm-card--active{% endif %}" id="algorithm-{{ alg.pk }}">
+        <div class="card-header">
+            <h3 class="card-title">
+                {{ alg.name }}
+                <span class="version-badge">v{{ alg.version }}</span>
+            </h3>
+            {% if alg.is_active %}
+            <span class="status-pill status-pill--active">Active</span>
+            {% else %}
+            <span class="status-pill status-pill--inactive">Inactive</span>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <p class="algorithm-desc">{{ alg.description|default:"No description provided." }}</p>
+
+            <div class="algorithm-stats">
+                <div class="algorithm-stat">
+                    <span class="algorithm-stat-value">{{ alg.device_count }}</span>
+                    <span class="algorithm-stat-label">Devices</span>
+                </div>
+                <div class="algorithm-stat">
+                    <span class="algorithm-stat-value">{{ alg.eval_count }}</span>
+                    <span class="algorithm-stat-label">Evaluations</span>
+                </div>
+                <div class="algorithm-stat">
+                    <span class="algorithm-stat-value">
+                        {% if alg.avg_cop %}{{ alg.avg_cop|floatformat:2 }}{% else %}—{% endif %}
+                    </span>
+                    <span class="algorithm-stat-label">Avg COP</span>
+                </div>
+            </div>
+
+            {% if alg.parameters %}
+            <div class="algorithm-params">
+                <h4>Parameters</h4>
+                <div class="params-grid">
+                    {% for key, value in alg.parameters.items %}
+                    <div class="param-item">
+                        <span class="param-key">{{ key }}</span>
+                        <span class="param-value">{{ value }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        <div class="card-footer">
+            <a href="{% url 'algorithm-detail' alg.pk %}" class="btn btn--ghost">View Details</a>
+            <span class="card-date">Created {{ alg.created_at|date:"M d, Y" }}</span>
+        </div>
+    </div>
+    {% empty %}
+    <div class="empty-state empty-state--full">
+        <div class="empty-icon">🧠</div>
+        <h3>No Algorithms Found</h3>
+        <p>Create your first algorithm version via the <a href="/api/v1/algorithms/" target="_blank">API</a> or <a href="/admin/">Admin panel</a>.</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

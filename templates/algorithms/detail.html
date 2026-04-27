@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}{{ algorithm.name }} v{{ algorithm.version }}{% endblock %}
+{% block page_title %}{{ algorithm.name }} <span class="version-badge">v{{ algorithm.version }}</span>{% endblock %}
+
+{% block content %}
+<div class="detail-header">
+    <div class="detail-meta">
+        {% if algorithm.is_active %}
+        <span class="status-pill status-pill--active">Active</span>
+        {% else %}
+        <span class="status-pill status-pill--inactive">Inactive</span>
+        {% endif %}
+        <span class="detail-date">Created {{ algorithm.created_at|date:"M d, Y H:i" }}</span>
+        <span class="detail-date">Updated {{ algorithm.updated_at|date:"M d, Y H:i" }}</span>
+    </div>
+    <a href="{% url 'algorithm-list' %}" class="btn btn--ghost">← Back to Algorithms</a>
+</div>
+
+<div class="detail-grid">
+    <!-- Info Card -->
+    <div class="card">
+        <div class="card-header"><h2 class="card-title">Overview</h2></div>
+        <div class="card-body">
+            <p class="algorithm-desc">{{ algorithm.description|default:"No description provided." }}</p>
+
+            <div class="detail-stats-row">
+                <div class="detail-stat">
+                    <span class="detail-stat-value">{{ avg_cop|floatformat:2 }}</span>
+                    <span class="detail-stat-label">Average COP</span>
+                </div>
+                <div class="detail-stat">
+                    <span class="detail-stat-value">{{ devices|length }}</span>
+                    <span class="detail-stat-label">Assigned Devices</span>
+                </div>
+                <div class="detail-stat">
+                    <span class="detail-stat-value">{{ evaluations|length }}</span>
+                    <span class="detail-stat-label">Evaluations</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Parameters Card -->
+    {% if algorithm.parameters %}
+    <div class="card">
+        <div class="card-header"><h2 class="card-title">Configuration Parameters</h2></div>
+        <div class="card-body">
+            <div class="params-grid">
+                {% for key, value in algorithm.parameters.items %}
+                <div class="param-item">
+                    <span class="param-key">{{ key }}</span>
+                    <span class="param-value">{{ value }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Assigned Devices -->
+    <div class="card">
+        <div class="card-header"><h2 class="card-title">Assigned Devices</h2></div>
+        <div class="card-body">
+            {% if devices %}
+            <ul class="device-status-list">
+                {% for device in devices %}
+                <li class="device-status-item">
+                    <a href="{% url 'device-detail' device.pk %}">
+                        <span class="device-dot {% if device.is_online %}device-dot--online{% else %}device-dot--offline{% endif %}"></span>
+                        <span class="device-name">{{ device.name }}</span>
+                        <span class="device-type">{{ device.get_device_type_display }}</span>
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="empty-state">
+                <p>No devices assigned to this algorithm.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Evaluation History -->
+    <div class="card card--wide">
+        <div class="card-header"><h2 class="card-title">Evaluation History</h2></div>
+        <div class="card-body">
+            {% if evaluations %}
+            <div class="table-responsive">
+                <table class="data-table" id="algorithm-evaluations-table">
+                    <thead>
+                        <tr>
+                            <th>Device</th>
+                            <th>COP</th>
+                            <th>EER</th>
+                            <th>SEER</th>
+                            <th>Energy (kWh)</th>
+                            <th>Comfort Δ</th>
+                            <th>Runtime (h)</th>
+                            <th>Grade</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for eval in evaluations %}
+                        <tr>
+                            <td>{{ eval.device.name }}</td>
+                            <td class="cell-metric">{{ eval.cop }}</td>
+                            <td class="cell-metric">{{ eval.eer }}</td>
+                            <td class="cell-metric">{{ eval.seer }}</td>
+                            <td class="cell-metric">{{ eval.total_energy_kwh }}</td>
+                            <td class="cell-metric">{{ eval.avg_comfort_deviation }}°C</td>
+                            <td class="cell-metric">{{ eval.runtime_hours }}</td>
+                            <td><span class="grade-badge grade-badge--{{ eval.efficiency_grade|lower }}">{{ eval.efficiency_grade }}</span></td>
+                            <td class="cell-date">{{ eval.created_at|date:"M d, Y" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <p>No evaluations recorded for this algorithm.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

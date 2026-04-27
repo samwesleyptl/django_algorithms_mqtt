@@ -1,0 +1,100 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="HVAC Energy Efficiency Calculator — Real-time monitoring, algorithm management, and performance evaluation for energy-efficient HVAC automation.">
+    <title>{% block title %}Dashboard{% endblock %} — HVAC EnergyCalc</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- ─── Sidebar Navigation ──────────────────────────────────────────── -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <span class="logo-icon">⚡</span>
+                <span class="logo-text">HVAC<span class="logo-accent">Calc</span></span>
+            </div>
+        </div>
+        <ul class="nav-links">
+            <li>
+                <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" id="nav-dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-label">Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'algorithm-list' %}" class="nav-link {% if 'algorithm' in request.resolver_match.url_name %}active{% endif %}" id="nav-algorithms">
+                    <span class="nav-icon">🧠</span>
+                    <span class="nav-label">Algorithms</span>
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'device-list' %}" class="nav-link {% if 'device' in request.resolver_match.url_name %}active{% endif %}" id="nav-devices">
+                    <span class="nav-icon">🌡️</span>
+                    <span class="nav-label">Devices</span>
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'calculator' %}" class="nav-link {% if request.resolver_match.url_name == 'calculator' %}active{% endif %}" id="nav-calculator">
+                    <span class="nav-icon">🔋</span>
+                    <span class="nav-label">Calculator</span>
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'evaluation-list' %}" class="nav-link {% if 'evaluation' in request.resolver_match.url_name %}active{% endif %}" id="nav-evaluations">
+                    <span class="nav-icon">📈</span>
+                    <span class="nav-label">Evaluations</span>
+                </a>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <a href="/admin/" class="nav-link" id="nav-admin">
+                <span class="nav-icon">⚙️</span>
+                <span class="nav-label">Admin</span>
+            </a>
+            <a href="/api/v1/" class="nav-link" id="nav-api" target="_blank">
+                <span class="nav-icon">🔗</span>
+                <span class="nav-label">API</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- ─── Main Content ────────────────────────────────────────────────── -->
+    <main class="main-content">
+        <header class="page-header">
+            <div class="header-left">
+                <button class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">☰</button>
+                <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+            </div>
+            <div class="header-right">
+                <div class="status-indicator" id="mqtt-status">
+                    <span class="status-dot"></span>
+                    <span class="status-text">MQTT</span>
+                </div>
+                <div class="header-time" id="header-time"></div>
+            </div>
+        </header>
+
+        <div class="content-area">
+            {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <script src="{% static 'js/dashboard.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

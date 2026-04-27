@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Evaluations{% endblock %}
+{% block page_title %}Evaluation History{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+    <p class="page-subtitle">Performance evaluation results for all algorithms and devices.</p>
+</div>
+
+<div class="card card--wide">
+    <div class="card-body">
+        {% if evaluations %}
+        <div class="table-responsive">
+            <table class="data-table" id="evaluations-table">
+                <thead>
+                    <tr>
+                        <th>Algorithm</th>
+                        <th>Device</th>
+                        <th>Period</th>
+                        <th>COP</th>
+                        <th>EER</th>
+                        <th>SEER</th>
+                        <th>Energy (kWh)</th>
+                        <th>Comfort Δ</th>
+                        <th>Runtime (h)</th>
+                        <th>Grade</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for eval in evaluations %}
+                    <tr>
+                        <td class="cell-name">
+                            <a href="{% url 'algorithm-detail' eval.algorithm.pk %}">
+                                {{ eval.algorithm.name }} v{{ eval.algorithm.version }}
+                            </a>
+                        </td>
+                        <td><a href="{% url 'device-detail' eval.device.pk %}">{{ eval.device.name }}</a></td>
+                        <td class="cell-date">{{ eval.evaluation_period_start|date:"M d" }}–{{ eval.evaluation_period_end|date:"M d" }}</td>
+                        <td class="cell-metric">{{ eval.cop }}</td>
+                        <td class="cell-metric">{{ eval.eer }}</td>
+                        <td class="cell-metric">{{ eval.seer }}</td>
+                        <td class="cell-metric">{{ eval.total_energy_kwh }}</td>
+                        <td class="cell-metric">{{ eval.avg_comfort_deviation }}°C</td>
+                        <td class="cell-metric">{{ eval.runtime_hours }}</td>
+                        <td><span class="grade-badge grade-badge--{{ eval.efficiency_grade|lower }}">{{ eval.efficiency_grade }}</span></td>
+                        <td class="cell-date">{{ eval.created_at|date:"M d, Y" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state empty-state--full">
+            <div class="empty-icon">📈</div>
+            <h3>No Evaluations Yet</h3>
+            <p>Run evaluations via the <a href="/api/v1/evaluate/" target="_blank">API</a> or use the <a href="{% url 'calculator' %}">Calculator</a>.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Devices{% endblock %}
+{% block page_title %}HVAC Devices{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+    <p class="page-subtitle">Monitor and manage registered HVAC units.</p>
+</div>
+
+<div class="card-grid card-grid--devices">
+    {% for device in devices %}
+    <div class="card device-card" id="device-{{ device.pk }}">
+        <div class="card-header">
+            <div class="device-header-left">
+                <span class="device-dot-lg {% if device.is_online %}device-dot--online{% else %}device-dot--offline{% endif %}"></span>
+                <h3 class="card-title">{{ device.name }}</h3>
+            </div>
+            <span class="device-type-badge">{{ device.get_device_type_display }}</span>
+        </div>
+        <div class="card-body">
+            <div class="device-info-grid">
+                <div class="device-info-item">
+                    <span class="info-label">Device ID</span>
+                    <span class="info-value info-value--mono">{{ device.device_id }}</span>
+                </div>
+                <div class="device-info-item">
+                    <span class="info-label">Location</span>
+                    <span class="info-value">{{ device.location|default:"—" }}</span>
+                </div>
+                <div class="device-info-item">
+                    <span class="info-label">Capacity</span>
+                    <span class="info-value">{{ device.capacity_kw }} kW</span>
+                </div>
+                <div class="device-info-item">
+                    <span class="info-label">Algorithm</span>
+                    <span class="info-value">
+                        {% if device.algorithm %}
+                        {{ device.algorithm.name }} v{{ device.algorithm.version }}
+                        {% else %}
+                        <span class="text-muted">None</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="device-info-item">
+                    <span class="info-label">Readings</span>
+                    <span class="info-value">{{ device.reading_count }}</span>
+                </div>
+                <div class="device-info-item">
+                    <span class="info-label">Last Seen</span>
+                    <span class="info-value">
+                        {% if device.last_seen %}{{ device.last_seen|timesince }} ago{% else %}<span class="text-muted">Never</span>{% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer">
+            <a href="{% url 'device-detail' device.pk %}" class="btn btn--ghost">Details →</a>
+        </div>
+    </div>
+    {% empty %}
+    <div class="empty-state empty-state--full">
+        <div class="empty-icon">🌡️</div>
+        <h3>No Devices Registered</h3>
+        <p>Devices auto-register via MQTT, or add via the <a href="/api/v1/devices/">API</a>.</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

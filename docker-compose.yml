@@ -1,0 +1,148 @@
+version: "3.9"
+
+services:
+
+  # ── PostgreSQL ────────────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: hvac_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hvac_algorithms
+      POSTGRES_USER: hvac_user
+      POSTGRES_PASSWORD: hvac_secure_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hvac_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis ─────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: hvac_redis
+    restart: unless-stopped
+    command: redis-server --save 60 1 --loglevel warning
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── MongoDB ───────────────────────────────────────────────────────────────
+  mongo:
+    image: mongo:7
+    container_name: hvac_mongo
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Mosquitto MQTT Broker ─────────────────────────────────────────────────
+  mqtt:
+    image: eclipse-mosquitto:2
+    container_name: hvac_mqtt
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+
+  # ── Django Web Server ─────────────────────────────────────────────────────
+  web:
+    build: .
+    container_name: hvac_web
+    restart: unless-stopped
+    env_file: .env.example
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 4 --timeout 120"
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - static_volume:/app/staticfiles
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+
+  # ── MQTT Listener ─────────────────────────────────────────────────────────
+  mqtt_listener:
+    build: .
+    container_name: hvac_mqtt_listener
+    restart: unless-stopped
+    env_file: .env.example
+    command: python manage.py start_mqtt_listener
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      mqtt:
+        condition: service_started
+
+  # ── Celery Worker ─────────────────────────────────────────────────────────
+  worker:
+    build: .
+    container_name: hvac_worker
+    restart: unless-stopped
+    env_file: .env.example
+    command: celery -A config worker --loglevel=info --concurrency=4 -Q celery
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ── Celery Beat ───────────────────────────────────────────────────────────
+  beat:
+    build: .
+    container_name: hvac_beat
+    restart: unless-stopped
+    env_file: .env.example
+    command: celery -A config beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ── Flower (Celery Monitoring) ────────────────────────────────────────────
+  flower:
+    build: .
+    container_name: hvac_flower
+    restart: unless-stopped
+    env_file: .env.example
+    command: celery -A config flower --port=5555
+    ports:
+      - "5555:5555"
+    depends_on:
+      - redis
+      - worker
+
+volumes:
+  postgres_data:
+  redis_data:
+  mongo_data:
+  mosquitto_data:
+  mosquitto_log:
+  static_volume:

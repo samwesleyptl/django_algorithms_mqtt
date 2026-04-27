@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Calculator{% endblock %}
+{% block page_title %}Energy Efficiency Calculator{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+    <p class="page-subtitle">Estimate potential energy and cost savings from efficiency improvements.</p>
+</div>
+
+<div class="calculator-layout">
+    <div class="card calculator-form-card">
+        <div class="card-header"><h2 class="card-title">Savings Calculator</h2></div>
+        <div class="card-body">
+            <form id="calculator-form" class="calculator-form">
+                <div class="form-group">
+                    <label for="calc-device" class="form-label">Device</label>
+                    <select id="calc-device" class="form-input" required>
+                        <option value="">Select a device…</option>
+                        {% for d in devices %}
+                        <option value="{{ d.pk }}">{{ d.name }} ({{ d.capacity_kw }} kW)</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="calc-current-cop" class="form-label">Current COP</label>
+                        <input type="number" id="calc-current-cop" class="form-input" step="0.1" min="0.5" max="10" value="2.5" required>
+                        <span class="form-hint">Current efficiency</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="calc-target-cop" class="form-label">Target COP</label>
+                        <input type="number" id="calc-target-cop" class="form-input" step="0.1" min="0.5" max="10" value="4.0" required>
+                        <span class="form-hint">After upgrade</span>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="calc-energy" class="form-label">Monthly Energy (kWh)</label>
+                        <input type="number" id="calc-energy" class="form-input" step="1" min="1" value="500" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="calc-cost" class="form-label">Cost per kWh ($)</label>
+                        <input type="number" id="calc-cost" class="form-input" step="0.01" min="0.01" value="0.12" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn--primary btn--full" id="calc-submit">Calculate Savings</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card calculator-results-card" id="calc-results" style="display:none;">
+        <div class="card-header"><h2 class="card-title">Projected Savings</h2></div>
+        <div class="card-body">
+            <div class="results-hero">
+                <div class="result-big">
+                    <span class="result-big-value" id="result-annual-cost">$0</span>
+                    <span class="result-big-label">Annual Cost Savings</span>
+                </div>
+                <div class="result-big result-big--secondary">
+                    <span class="result-big-value" id="result-annual-kwh">0 kWh</span>
+                    <span class="result-big-label">Annual Energy Saved</span>
+                </div>
+            </div>
+            <div class="results-detail-grid">
+                <div class="result-item">
+                    <span class="result-label">Monthly Energy Saved</span>
+                    <span class="result-value" id="result-monthly-kwh">—</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Monthly Cost Saved</span>
+                    <span class="result-value" id="result-monthly-cost">—</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Projected Monthly Usage</span>
+                    <span class="result-value" id="result-projected-kwh">—</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Efficiency Improvement</span>
+                    <span class="result-value" id="result-improvement">—</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('calculator-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const data = {
+        device_id: parseInt(document.getElementById('calc-device').value),
+        current_cop: document.getElementById('calc-current-cop').value,
+        target_cop: document.getElementById('calc-target-cop').value,
+        monthly_energy_kwh: document.getElementById('calc-energy').value,
+        cost_per_kwh: document.getElementById('calc-cost').value,
+    };
+    try {
+        const resp = await fetch('/api/v1/calculator/', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken')},
+            body: JSON.stringify(data),
+        });
+        const result = await resp.json();
+        if (resp.ok) {
+            document.getElementById('result-annual-cost').textContent = '$' + result.annual.savings_cost.toFixed(2);
+            document.getElementById('result-annual-kwh').textContent = result.annual.savings_kwh.toFixed(1) + ' kWh';
+            document.getElementById('result-monthly-kwh').textContent = result.monthly.savings_kwh.toFixed(1) + ' kWh';
+            document.getElementById('result-monthly-cost').textContent = '$' + result.monthly.savings_cost.toFixed(2);
+            document.getElementById('result-projected-kwh').textContent = result.monthly.projected_energy_kwh.toFixed(1) + ' kWh';
+            document.getElementById('result-improvement').textContent = result.efficiency_improvement_pct.toFixed(1) + '%';
+            document.getElementById('calc-results').style.display = 'block';
+        } else {
+            alert('Error: ' + (result.error || 'Calculation failed'));
+        }
+    } catch (err) { alert('Network error: ' + err.message); }
+});
+function getCookie(name) {
+    let v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+    return v ? v.pop() : '';
+}
+</script>
+{% endblock %}

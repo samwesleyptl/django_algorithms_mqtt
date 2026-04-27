@@ -1,0 +1,30 @@
+# Django core
+Django==4.2.13
+djangorestframework==3.15.2
+django-prometheus==2.3.1
+
+# Database
+psycopg2-binary==2.9.9
+
+# Async task queue
+celery==5.3.6
+redis==5.0.4
+django-celery-results==2.5.1
+django-celery-beat==2.6.0
+
+# MQTT
+paho-mqtt==1.6.1
+
+# MongoDB
+pymongo==4.7.2
+dnspython==2.6.1
+
+# Data processing
+numpy==1.26.4
+pandas==2.2.2
+
+# Server
+gunicorn==22.0.0
+
+# Utilities
+python-dotenv==1.0.1

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ device.name }}{% endblock %}
+{% block page_title %}{{ device.name }}{% endblock %}
+
+{% block content %}
+<div class="detail-header">
+    <div class="detail-meta">
+        <span class="device-dot-lg {% if device.is_online %}device-dot--online{% else %}device-dot--offline{% endif %}"></span>
+        <span class="status-pill {% if device.is_online %}status-pill--active{% else %}status-pill--inactive{% endif %}">
+            {% if device.is_online %}Online{% else %}Offline{% endif %}
+        </span>
+        <span class="device-type-badge">{{ device.get_device_type_display }}</span>
+        <span class="detail-date">ID: {{ device.device_id }}</span>
+    </div>
+    <a href="{% url 'device-list' %}" class="btn btn--ghost">← Back to Devices</a>
+</div>
+
+<div class="detail-grid">
+    <div class="card">
+        <div class="card-header"><h2 class="card-title">Device Info</h2></div>
+        <div class="card-body">
+            <div class="detail-stats-row">
+                <div class="detail-stat">
+                    <span class="detail-stat-value">{{ device.capacity_kw }} kW</span>
+                    <span class="detail-stat-label">Capacity</span>
+                </div>
+                <div class="detail-stat">
+                    <span class="detail-stat-value">{{ device.location|default:"—" }}</span>
+                    <span class="detail-stat-label">Location</span>
+                </div>
+                <div class="detail-stat">
+                    <span class="detail-stat-value">
+                        {% if device.algorithm %}{{ device.algorithm.name }}{% else %}—{% endif %}
+                    </span>
+                    <span class="detail-stat-label">Algorithm</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card card--wide">
+        <div class="card-header"><h2 class="card-title">Recent Readings (24h)</h2></div>
+        <div class="card-body">
+            {% if readings %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Indoor °C</th>
+                            <th>Outdoor °C</th>
+                            <th>Humidity %</th>
+                            <th>Power kW</th>
+                            <th>Setpoint °C</th>
+                            <th>Compressor</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in readings %}
+                        <tr>
+                            <td class="cell-date">{{ r.timestamp|date:"H:i:s" }}</td>
+                            <td class="cell-metric">{{ r.indoor_temp }}</td>
+                            <td class="cell-metric">{{ r.outdoor_temp }}</td>
+                            <td class="cell-metric">{{ r.humidity }}</td>
+                            <td class="cell-metric">{{ r.power_consumption_kw }}</td>
+                            <td class="cell-metric">{{ r.setpoint_temp }}</td>
+                            <td>{% if r.compressor_status %}<span class="status-pill status-pill--active">ON</span>{% else %}<span class="status-pill status-pill--inactive">OFF</span>{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state"><p>No readings in the last 24 hours.</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
